@@ -1,4 +1,4 @@
-"""Run the Telegram bot as a Render Background Worker."""
+"""Run the Telegram bot with a health endpoint for Render."""
 
 import deployment
 

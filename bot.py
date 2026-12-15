@@ -4852,11 +4852,13 @@ _health_runner = None
 async def start_health_server():
     global _health_runner
     port = int(setting("PORT", "10000"))
-    app = await STORE.application()
+    on_render_bot = deployment.role == "render-bot"
+    app = web.Application() if on_render_bot else await STORE.application()
     app.router.add_get("/healthz", lambda request: web.json_response({"status": "ok"}))
     _health_runner = web.AppRunner(app)
     await _health_runner.setup()
-    site = web.TCPSite(_health_runner, setting("BIND_HOST", "0.0.0.0"), port)
+    host = "0.0.0.0" if on_render_bot else setting("BIND_HOST", "0.0.0.0")
+    site = web.TCPSite(_health_runner, host, port)
     await site.start()
     print(f"HTTP server listening on port {port}.")
 
@@ -8620,7 +8622,7 @@ def run_bot():
     loop.run_until_complete(_startup())
     client.start(bot_token=BOT_TOKEN)
     loop.run_until_complete(_post_start())
-    if not deployment.bot_worker():
+    if deployment.role != "railway":
         loop.run_until_complete(start_health_server())
     print("Bot is running.")
     client.run_until_disconnected()
